@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="id" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Al-Quran Indonesia</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Noto+Naskh+Arabic:wght@400;500;600;700&family=IBM+Plex+Serif:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Crimson+Pro:ital,wght@0,300;0,400;0,500;1,400&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --cream:#faf7f0; --cream-dark:#f0ead8; --teal-deep:#0d3b38; --teal:#155e59;
+      --teal-light:#1e8079; --teal-pale:#d4eeeb; --gold:#c49a2a; --gold-light:#d4aa40;
+      --gold-pale:#f8eed4; --text-dark:#1a1208; --text-mid:#3d3020; --border:#d0c4a8;
+      --sidebar-bg:#0d2e2c; --sidebar-text:#e8dfc8; --sidebar-hover:#1a4540;
+    }
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    html,body{height:100%}
+    body{font-family:'IBM Plex Serif',serif;background:var(--cream);color:var(--text-dark)}
+    ::-webkit-scrollbar{width:5px}
+    ::-webkit-scrollbar-track{background:var(--cream-dark)}
+    ::-webkit-scrollbar-thumb{background:var(--teal-light);border-radius:3px}
+    #sidebar{background:var(--sidebar-bg);background-image:radial-gradient(ellipse at top left,rgba(21,94,89,0.3) 0%,transparent 60%)}
+    .sidebar-surah{display:flex;align-items:center;justify-content:space-between;padding:7px 14px;cursor:pointer;color:var(--sidebar-text);border-left:2px solid transparent;transition:all .15s}
+    .sidebar-surah:hover{background:var(--sidebar-hover);border-left-color:var(--gold)}
+    .sidebar-surah.active{background:rgba(196,154,42,0.13);border-left-color:var(--gold-light);color:var(--gold-light)}
+    .surah-num{width:24px;height:24px;display:flex;align-items:center;justify-content:center;border-radius:4px;font-size:.68rem;flex-shrink:0;background:rgba(196,154,42,0.15);color:var(--gold)}
+    .arabic-text{font-family:'Noto Naskh Arabic','Amiri',serif;direction:rtl;text-align:right;line-height:2.4;color:var(--teal-deep)}
+    .translation-text{font-family:'Crimson Pro',serif;font-size:1rem;line-height:1.8;color:var(--text-mid)}
+    .ayah-block{border-radius:6px;padding:14px 16px;margin-bottom:3px;border:1px solid transparent;transition:all .15s;cursor:pointer}
+    .ayah-block:hover{background:rgba(21,94,89,.04);border-color:var(--border)}
+    .ayah-block.highlighted{background:var(--gold-pale);border-color:var(--gold)}
+    .ayah-num{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;flex-shrink:0;background:var(--teal-pale);color:var(--teal);font-size:.68rem}
+    .topbar{background:var(--cream-dark);border-bottom:1px solid var(--border)}
+    .surah-header-card{background:linear-gradient(135deg,var(--teal-deep) 0%,var(--teal) 65%,var(--teal-light) 100%);border-radius:12px;padding:28px 24px;box-shadow:0 8px 32px rgba(13,59,56,.25);position:relative;overflow:hidden}
+    .basmala{font-family:'Noto Naskh Arabic','Amiri',serif;font-size:1.7rem;text-align:center;direction:rtl;color:var(--teal-deep);line-height:2}
+    .ornament{display:flex;align-items:center;gap:10px;color:var(--gold);opacity:.4}
+    .ornament::before,.ornament::after{content:'';flex:1;height:1px;background:currentColor}
+    @keyframes shimmer{0%{background-position:-600px 0}100%{background-position:600px 0}}
+    .skeleton{background:linear-gradient(90deg,var(--cream-dark) 25%,var(--border) 50%,var(--cream-dark) 75%);background-size:1200px 100%;animation:shimmer 1.4s infinite;border-radius:4px}
+    .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:100;display:flex;align-items:flex-start;justify-content:center;padding-top:70px}
+    .modal-box{background:var(--cream);border:1px solid var(--border);border-radius:10px;width:92%;max-width:580px;max-height:72vh;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 24px 64px rgba(0,0,0,.4)}
+    .fade-enter-active,.fade-leave-active{transition:opacity .2s}
+    .fade-enter-from,.fade-leave-to{opacity:0}
+    .slide-enter-active{transition:all .25s ease-out}
+    .slide-leave-active{transition:all .2s ease-in}
+    .slide-enter-from{opacity:0;transform:translateY(14px)}
+    .slide-leave-to{opacity:0;transform:translateY(-6px)}
+    @media(max-width:768px){
+      #sidebar{position:fixed;left:-270px;top:0;bottom:0;z-index:50;transition:left .3s;width:260px!important}
+      #sidebar.open{left:0}
+      .sidebar-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:40;display:none}
+      .sidebar-overlay.visible{display:block}
+    }
+    .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#c0392b;color:white;padding:10px 20px;border-radius:8px;font-size:.85rem;z-index:200;font-family:'IBM Plex Serif',serif;box-shadow:0 4px 16px rgba(0,0,0,.3)}
+  </style>
+</head>
+<body>
+<div id="app" class="flex h-screen overflow-hidden">
+  <div class="sidebar-overlay" :class="{visible:sidebarOpen}" @click="sidebarOpen=false"></div>
+
+  <!-- SIDEBAR -->
+  <aside id="sidebar" :class="{open:sidebarOpen}" class="w-64 flex-shrink-0 flex flex-col overflow-hidden" style="min-height:0">
+    <div class="flex items-center justify-between px-4 py-4" style="border-bottom:1px solid rgba(212,184,150,0.2)">
+      <div>
+        <div class="text-xs tracking-widest uppercase opacity-50 mb-0.5" style="color:var(--gold);font-family:'Crimson Pro',serif">Kitab Suci</div>
+        <div class="text-xl font-bold leading-none" style="color:var(--sidebar-text);font-family:'Amiri',serif">Al-Qur'an</div>
+        <div class="text-xs mt-0.5 opacity-50" style="color:var(--sidebar-text)">Terjemahan Indonesia</div>
+      </div>
+      <button @click="sidebarOpen=false" class="md:hidden text-gray-400 hover:text-white p-1">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="px-3 py-2" style="border-bottom:1px solid rgba(212,184,150,0.15)">
+      <input v-model="surahSearch" placeholder="Cari surah..." class="w-full text-sm px-3 py-1.5 rounded outline-none"
+        style="background:rgba(255,255,255,0.07);color:var(--sidebar-text);border:1px solid rgba(212,184,150,0.2);font-family:'Crimson Pro',serif"/>
+    </div>
+    <div class="flex-1 overflow-y-auto" style="min-height:0">
+      <div v-if="loadingSurahs" class="py-10 text-center text-sm opacity-40" style="color:var(--sidebar-text)">Memuat 114 surah...</div>
+      <template v-else>
+        <div v-for="s in filteredSurahs" :key="s.number" class="sidebar-surah" :class="{active:selectedSurah?.number===s.number}" @click="selectSurah(s)">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="surah-num">{{ s.number }}</span>
+            <div class="min-w-0">
+              <div class="truncate text-sm leading-tight" style="font-family:'Crimson Pro',serif">{{ s.englishName }}</div>
+              <div class="text-xs opacity-45 truncate">{{ s.englishNameTranslation }}</div>
+            </div>
+          </div>
+          <div class="text-base flex-shrink-0 ml-2" style="font-family:'Noto Naskh Arabic',serif;color:var(--gold);opacity:.8">{{ s.name }}</div>
+        </div>
+      </template>
+    </div>
+    <div class="px-4 py-3" style="border-top:1px solid rgba(212,184,150,0.15)">
+      <div class="text-xs opacity-35" style="color:var(--sidebar-text)">api.alquran.cloud · CORS ✓</div>
+      <div class="text-xs font-medium" style="color:var(--gold)">id.indonesian · Kemenag RI</div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <div class="flex-1 flex flex-col overflow-hidden" style="min-width:0">
+    <header class="topbar px-4 py-2 flex items-center gap-3 flex-shrink-0">
+      <button @click="sidebarOpen=true" class="md:hidden p-1.5 rounded hover:bg-black/10" style="color:var(--text-mid)">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
+      <div class="flex items-center gap-2 flex-1 min-w-0">
+        <span class="text-sm font-medium truncate" style="font-family:'IBM Plex Serif',serif;color:var(--text-mid)">
+          {{ selectedSurah ? selectedSurah.englishName : 'Pilih Surah' }}
+        </span>
+        <template v-if="selectedSurah">
+          <span class="opacity-30 text-sm">›</span>
+          <span class="text-xs opacity-60" style="color:var(--text-mid);font-family:'Crimson Pro',serif">{{ selectedSurah.numberOfAyahs }} ayat · {{ revelationType }}</span>
+        </template>
+      </div>
+      <div class="flex items-center gap-2">
+        <span class="text-xs hidden sm:inline" style="font-family:'Crimson Pro',serif;color:var(--text-mid)">Terjemahan</span>
+        <div @click="showTranslation=!showTranslation" class="relative w-9 h-5 rounded-full cursor-pointer transition-colors duration-200" :style="{background:showTranslation?'var(--teal)':'#bbb'}">
+          <div class="absolute top-0.5 w-4 h-4 bg-white rounded-full shadow transition-all duration-200" :style="{left:showTranslation?'18px':'2px'}"></div>
+        </div>
+      </div>
+      <div class="flex items-center gap-0.5">
+        <button @click="arabicSize=Math.max(18,arabicSize-2)" class="w-7 h-7 flex items-center justify-center rounded hover:bg-black/10 text-xs" style="color:var(--text-mid)">A-</button>
+        <button @click="arabicSize=Math.min(38,arabicSize+2)" class="w-7 h-7 flex items-center justify-center rounded hover:bg-black/10 text-sm" style="color:var(--text-mid)">A+</button>
+      </div>
+      <button @click="showSearch=true" class="flex items-center gap-1.5 px-3 py-1.5 rounded text-sm transition hover:bg-black/10" style="color:var(--text-mid);border:1px solid var(--border);font-family:'Crimson Pro',serif">
+        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+        <span class="hidden sm:inline">Cari</span>
+      </button>
+      <button @click="goToFeatured" class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded text-sm"
+        style="background:var(--teal-deep);color:var(--gold-pale);font-family:'Crimson Pro',serif">
+        ✦ Ayat Pilihan
+      </button>
+    </header>
+
+    <main class="flex-1 overflow-y-auto" style="min-height:0" ref="mainEl">
+      <div class="max-w-2xl mx-auto px-5 py-8">
+
+        <!-- Welcome -->
+        <transition name="fade">
+          <div v-if="!selectedSurah && !loadingAyahs" class="text-center py-12">
+            <div class="text-6xl leading-none opacity-15 mb-4" style="font-family:'Noto Naskh Arabic',serif;color:var(--teal-deep)">﷽</div>
+            <h1 class="text-3xl font-bold" style="font-family:'Amiri',serif;color:var(--teal-deep)">Al-Qur'an Indonesia</h1>
+            <p class="mt-3 text-sm opacity-55 max-w-xs mx-auto" style="font-family:'Crimson Pro',serif;color:var(--text-mid)">
+              114 surah lengkap dengan teks Arab dan terjemahan Bahasa Indonesia dari Kementerian Agama RI.
+            </p>
+            <div class="ornament mt-8 max-w-xs mx-auto"><span style="font-family:'Amiri',serif;font-size:1.1rem">❧</span></div>
+            <div class="mt-8 grid grid-cols-2 gap-2.5 max-w-sm mx-auto text-left">
+              <div v-for="q in quickPicks" :key="q.num" @click="selectSurahByNum(q.num)"
+                class="p-3 rounded-lg cursor-pointer transition hover:shadow-md" style="background:white;border:1px solid var(--border)">
+                <div class="text-xs uppercase tracking-wider mb-1" style="color:var(--teal-light);font-family:'Crimson Pro',serif">{{ q.label }}</div>
+                <div class="text-sm font-semibold" style="font-family:'IBM Plex Serif',serif;color:var(--teal-deep)">{{ q.name }}</div>
+                <div class="text-base mt-0.5" style="font-family:'Noto Naskh Arabic',serif;color:var(--gold);direction:rtl">{{ q.ar }}</div>
+              </div>
+            </div>
+          </div>
+        </transition>
+
+        <!-- Loading -->
+        <div v-if="loadingAyahs" class="space-y-5">
+          <div class="skeleton h-36 w-full rounded-xl"></div>
+          <div class="skeleton h-8 w-2/3 mx-auto mt-6"></div>
+          <div v-for="i in 7" :key="i" class="space-y-2 mt-4">
+            <div class="skeleton" :style="{height:'28px',width:(55+Math.random()*45)+'%',marginLeft:'auto'}"></div>
+            <div class="skeleton" :style="{height:'15px',width:(50+Math.random()*40)+'%'}"></div>
+          </div>
+        </div>
+
+        <!-- Surah content -->
+        <transition name="slide">
+          <div v-if="currentAyahs.length && !loadingAyahs" :key="'s'+selectedSurah?.number">
+            <div class="surah-header-card mb-8">
+              <div class="relative z-10 text-center">
+                <div class="text-xs tracking-widest uppercase opacity-60 mb-3" style="color:var(--gold-pale);font-family:'Crimson Pro',serif">
+                  Surah ke-{{ selectedSurah.number }} &nbsp;·&nbsp; {{ selectedSurah.numberOfAyahs }} Ayat &nbsp;·&nbsp; {{ revelationType }}
+                </div>
+                <div class="text-4xl mb-1" style="font-family:'Noto Naskh Arabic',serif;color:white;line-height:1.8">{{ selectedSurah.name }}</div>
+                <div class="text-xl font-medium" style="font-family:'IBM Plex Serif',serif;color:var(--gold-pale)">{{ selectedSurah.englishName }}</div>
+                <div class="text-sm mt-0.5 opacity-65" style="font-family:'Crimson Pro',serif;color:var(--gold-pale)">{{ selectedSurah.englishNameTranslation }}</div>
+                <div class="mt-5 flex justify-center gap-3">
+                  <button @click="toggleAudio" class="flex items-center gap-2 px-4 py-2 rounded-full text-sm transition"
+                    :style="isPlaying?'background:white;color:var(--teal-deep)':'background:rgba(255,255,255,0.12);color:white;border:1px solid rgba(255,255,255,0.3)'"
+                    style="font-family:'Crimson Pro',serif">
+                    <svg v-if="!isPlaying" class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                    <svg v-else class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+                    {{ isPlaying ? 'Pause Murottal' : 'Putar Murottal' }}
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div v-if="selectedSurah.number !== 9 && selectedSurah.number !== 1"
+              class="basmala mb-8 py-4" style="border-top:1px solid var(--border);border-bottom:1px solid var(--border)">
+              بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّحِيْمِ
+            </div>
+
+            <div>
+              <div v-for="ayah in currentAyahs" :key="ayah.numberInSurah"
+                :id="'ayah-'+ayah.numberInSurah"
+                class="ayah-block" :class="{highlighted:highlightedAyah===ayah.numberInSurah}"
+                @click="highlightedAyah=highlightedAyah===ayah.numberInSurah?null:ayah.numberInSurah">
+                <div class="flex items-start gap-3">
+                  <span class="ayah-num mt-2 flex-shrink-0" style="font-family:'Crimson Pro',serif">{{ ayah.numberInSurah }}</span>
+                  <div class="flex-1">
+                    <div class="arabic-text" :style="{fontSize:arabicSize+'px'}">{{ ayah.text }}</div>
+                    <transition name="fade">
+                      <div v-if="showTranslation && ayah.translation" class="translation-text mt-3 pt-3" style="border-top:1px dashed var(--border)">
+                        {{ ayah.translation }}
+                      </div>
+                    </transition>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex justify-between mt-12 pt-6" style="border-top:1px solid var(--border)">
+              <button v-if="selectedSurah.number>1" @click="selectSurahByNum(selectedSurah.number-1)"
+                class="text-sm px-4 py-2 rounded hover:bg-black/5 transition" style="font-family:'Crimson Pro',serif;color:var(--text-mid)">
+                ← Surah {{ selectedSurah.number-1 }}
+              </button>
+              <div v-else></div>
+              <button v-if="selectedSurah.number<114" @click="selectSurahByNum(selectedSurah.number+1)"
+                class="text-sm px-4 py-2 rounded hover:bg-black/5 transition" style="font-family:'Crimson Pro',serif;color:var(--text-mid)">
+                Surah {{ selectedSurah.number+1 }} →
+              </button>
+            </div>
+            <div class="ornament mt-10 opacity-25"><span style="font-family:'Amiri',serif;font-size:1.1rem;color:var(--gold)">❧ ❧ ❧</span></div>
+          </div>
+        </transition>
+      </div>
+    </main>
+  </div>
+
+  <!-- SEARCH MODAL -->
+  <transition name="fade">
+    <div v-if="showSearch" class="modal-overlay" @click.self="showSearch=false">
+      <div class="modal-box">
+        <div class="flex items-center gap-3 px-4 py-3" style="border-bottom:1px solid var(--border)">
+          <svg class="w-4 h-4 flex-shrink-0 opacity-40" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+          <input v-model="searchQuery" @keyup.esc="showSearch=false" placeholder="Cari nama surah..."
+            class="flex-1 outline-none bg-transparent text-sm" style="font-family:'IBM Plex Serif',serif;color:var(--text-dark)"
+            ref="searchInput" autofocus/>
+          <button @click="showSearch=false" class="text-xs opacity-40 hover:opacity-70" style="font-family:'Crimson Pro',serif">ESC</button>
+        </div>
+        <div class="flex-1 overflow-y-auto p-2">
+          <div v-for="s in modalSurahs" :key="s.number"
+            @click="selectSurah(s);showSearch=false"
+            class="flex items-center gap-3 px-3 py-2 rounded cursor-pointer hover:bg-black/5 transition">
+            <span class="w-7 h-7 flex items-center justify-center rounded text-xs flex-shrink-0" style="background:var(--teal-pale);color:var(--teal);font-family:'Crimson Pro',serif">{{ s.number }}</span>
+            <div class="flex-1 min-w-0">
+              <div class="text-sm font-medium" style="font-family:'IBM Plex Serif',serif">{{ s.englishName }}</div>
+              <div class="text-xs opacity-45 truncate" style="font-family:'Crimson Pro',serif">{{ s.englishNameTranslation }} · {{ s.numberOfAyahs }} ayat</div>
+            </div>
+            <div class="text-lg flex-shrink-0" style="font-family:'Noto Naskh Arabic',serif;color:var(--teal)">{{ s.name }}</div>
+          </div>
+          <div v-if="modalSurahs.length===0" class="py-8 text-center text-sm opacity-50" style="font-family:'Crimson Pro',serif">Tidak ditemukan.</div>
+        </div>
+      </div>
+    </div>
+  </transition>
+
+  <transition name="fade">
+    <div v-if="errorMsg" class="toast">⚠ {{ errorMsg }}</div>
+  </transition>
+
+  <audio ref="audioEl" @ended="isPlaying=false" @pause="isPlaying=false" @play="isPlaying=true" style="display:none"></audio>
+</div>
+
+<script>
+const { createApp, ref, computed, onMounted, nextTick, watch } = Vue;
+const BASE = 'https://api.alquran.cloud/v1';
+const EDITION_AR = 'quran-uthmani';
+const EDITION_ID = 'id.indonesian';
+const QUICK_PICKS = [
+  {num:1,label:'Pembuka',name:'Al-Fatihah',ar:'الفاتحة'},
+  {num:2,label:'Terpanjang',name:'Al-Baqarah',ar:'البقرة'},
+  {num:18,label:'Hari Jumat',name:'Al-Kahf',ar:'الكهف'},
+  {num:36,label:'Jantung Quran',name:'Ya-Sin',ar:'يس'},
+  {num:55,label:'Nikmat Tuhan',name:'Ar-Rahman',ar:'الرحمن'},
+  {num:67,label:'Pelindung',name:'Al-Mulk',ar:'الملك'},
+  {num:112,label:'Keikhlasan',name:'Al-Ikhlas',ar:'الإخلاص'},
+  {num:114,label:'Penutup',name:'An-Nas',ar:'الناس'},
+];
+const FEATURED = [
+  {num:2,ayah:255},{num:36,ayah:1},{num:55,ayah:1},{num:67,ayah:1},
+  {num:18,ayah:1},{num:56,ayah:1},{num:112,ayah:1}
+];
+
+createApp({
+  setup() {
+    const allSurahs=ref([]), loadingSurahs=ref(true), selectedSurah=ref(null);
+    const currentAyahs=ref([]), loadingAyahs=ref(false), highlightedAyah=ref(null);
+    const arabicSize=ref(24), showTranslation=ref(true), surahSearch=ref('');
+    const sidebarOpen=ref(false), showSearch=ref(false), searchQuery=ref('');
+    const searchInput=ref(null), audioEl=ref(null), isPlaying=ref(false);
+    const errorMsg=ref(''), mainEl=ref(null), quickPicks=ref(QUICK_PICKS);
+
+    const revelationType=computed(()=>{
+      const r=selectedSurah.value?.revelationType||'';
+      return r.toLowerCase()==='meccan'?'Makkiyah':r?'Madaniyah':'';
+    });
+    const filteredSurahs=computed(()=>{
+      const q=surahSearch.value.toLowerCase().trim();
+      if(!q) return allSurahs.value;
+      return allSurahs.value.filter(s=>
+        s.englishName.toLowerCase().includes(q)||
+        s.englishNameTranslation.toLowerCase().includes(q)||
+        s.name.includes(q)||String(s.number)===q
+      );
+    });
+    const modalSurahs=computed(()=>{
+      const q=searchQuery.value.toLowerCase().trim();
+      if(!q) return allSurahs.value;
+      return allSurahs.value.filter(s=>
+        s.englishName.toLowerCase().includes(q)||
+        s.englishNameTranslation.toLowerCase().includes(q)||
+        s.name.includes(q)||String(s.number)===q
+      );
+    });
+
+    function showError(msg){errorMsg.value=msg;setTimeout(()=>errorMsg.value='',4000);}
+
+    async function loadSurahs(){
+      loadingSurahs.value=true;
+      try{
+        const res=await fetch(`${BASE}/surah`);
+        if(!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data=await res.json();
+        allSurahs.value=data.data||[];
+      }catch(e){showError('Gagal memuat daftar surah.');console.error(e);}
+      loadingSurahs.value=false;
+    }
+
+    async function selectSurah(surah){
+      if(selectedSurah.value?.number===surah.number&&currentAyahs.value.length) return;
+      selectedSurah.value=surah;
+      currentAyahs.value=[];
+      highlightedAyah.value=null;
+      loadingAyahs.value=true;
+      sidebarOpen.value=false;
+      stopAudio();
+      mainEl.value?.scrollTo({top:0,behavior:'smooth'});
+      try{
+        const res=await fetch(`${BASE}/surah/${surah.number}/editions/${EDITION_AR},${EDITION_ID}`);
+        if(!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data=await res.json();
+        const arAyahs=data.data[0]?.ayahs||[];
+        const idAyahs=data.data[1]?.ayahs||[];
+        currentAyahs.value=arAyahs.map((a,i)=>({
+          numberInSurah:a.numberInSurah, text:a.text, translation:idAyahs[i]?.text||''
+        }));
+      }catch(e){showError('Gagal memuat surah. Coba lagi.');console.error(e);currentAyahs.value=[];}
+      loadingAyahs.value=false;
+    }
+
+    function selectSurahByNum(num){
+      const s=allSurahs.value.find(s=>s.number===num);
+      if(s) selectSurah(s);
+    }
+
+    async function goToFeatured(){
+      const day=new Date().getDate()%FEATURED.length;
+      const f=FEATURED[day];
+      await selectSurahByNum(f.num);
+      nextTick(()=>{
+        setTimeout(()=>{
+          highlightedAyah.value=f.ayah;
+          document.getElementById('ayah-'+f.ayah)?.scrollIntoView({behavior:'smooth',block:'center'});
+        },500);
+      });
+    }
+
+    function toggleAudio(){
+      if(!selectedSurah.value) return;
+      if(isPlaying.value){audioEl.value?.pause();return;}
+      const url=`https://cdn.islamic.network/quran/audio-surah/128/ar.alafasy/${selectedSurah.value.number}.mp3`;
+      if(audioEl.value){
+        audioEl.value.src=url;
+        audioEl.value.play().catch(e=>{showError('Audio tidak tersedia.');console.error(e);});
+      }
+    }
+
+    function stopAudio(){
+      if(audioEl.value){audioEl.value.pause();audioEl.value.src='';}
+      isPlaying.value=false;
+    }
+
+    watch(showSearch,async(v)=>{if(v){await nextTick();searchInput.value?.focus();}});
+    onMounted(()=>loadSurahs());
+
+    return {
+      allSurahs,loadingSurahs,selectedSurah,currentAyahs,loadingAyahs,
+      highlightedAyah,arabicSize,showTranslation,surahSearch,sidebarOpen,
+      showSearch,searchQuery,searchInput,audioEl,isPlaying,errorMsg,mainEl,
+      filteredSurahs,modalSurahs,revelationType,quickPicks,
+      selectSurah,selectSurahByNum,goToFeatured,toggleAudio
+    };
+  }
+}).mount('#app');
+</script>
+
+</body>
+</html>
